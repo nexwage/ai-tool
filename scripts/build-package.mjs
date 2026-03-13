@@ -37,7 +37,7 @@ function build() {
   clean();
   mkdirSync(distDir, { recursive: true });
   syncReadme();
-  run("npx", ["tsc", "-p", "tsconfig.json"]);
+  run("npx", ["tsc", "-p", "tsconfig.build.json"]);
 }
 
 function verify() {
