@@ -1,11 +1,12 @@
 {
   "name": "@nexwage/ai-tool",
-  "version": "0.1.1",
+  "version": "0.2.1",
   "description": "Nexwage AI tool package with TypeScript builders, parsers, validators, and handlers for LLM resource tools.",
   "license": "ISC",
   "author": "",
   "type": "commonjs",
   "main": "dist/index.js",
+  "module": "dist/index.mjs",
   "types": "dist/index.d.ts",
   "sideEffects": false,
   "publishConfig": {
@@ -27,8 +28,63 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
       "require": "./dist/index.js",
-      "default": "./dist/index.js"
+      "default": "./dist/index.mjs"
+    },
+    "./count_resources": {
+      "types": "./dist/count_resources/index.d.ts",
+      "import": "./dist/count_resources/index.mjs",
+      "require": "./dist/count_resources/index.js",
+      "default": "./dist/count_resources/index.mjs"
+    },
+    "./create_resource": {
+      "types": "./dist/create_resource/index.d.ts",
+      "import": "./dist/create_resource/index.mjs",
+      "require": "./dist/create_resource/index.js",
+      "default": "./dist/create_resource/index.mjs"
+    },
+    "./delete_resource": {
+      "types": "./dist/delete_resource/index.d.ts",
+      "import": "./dist/delete_resource/index.mjs",
+      "require": "./dist/delete_resource/index.js",
+      "default": "./dist/delete_resource/index.mjs"
+    },
+    "./get_resource": {
+      "types": "./dist/get_resource/index.d.ts",
+      "import": "./dist/get_resource/index.mjs",
+      "require": "./dist/get_resource/index.js",
+      "default": "./dist/get_resource/index.mjs"
+    },
+    "./list_resource": {
+      "types": "./dist/list_resource/index.d.ts",
+      "import": "./dist/list_resource/index.mjs",
+      "require": "./dist/list_resource/index.js",
+      "default": "./dist/list_resource/index.mjs"
+    },
+    "./search_resources": {
+      "types": "./dist/search_resources/index.d.ts",
+      "import": "./dist/search_resources/index.mjs",
+      "require": "./dist/search_resources/index.js",
+      "default": "./dist/search_resources/index.mjs"
+    },
+    "./track_resource": {
+      "types": "./dist/track_resource/index.d.ts",
+      "import": "./dist/track_resource/index.mjs",
+      "require": "./dist/track_resource/index.js",
+      "default": "./dist/track_resource/index.mjs"
+    },
+    "./update_resource": {
+      "types": "./dist/update_resource/index.d.ts",
+      "import": "./dist/update_resource/index.mjs",
+      "require": "./dist/update_resource/index.js",
+      "default": "./dist/update_resource/index.mjs"
+    },
+    "./update_resource_status": {
+      "types": "./dist/update_resource_status/index.d.ts",
+      "import": "./dist/update_resource_status/index.mjs",
+      "require": "./dist/update_resource_status/index.js",
+      "default": "./dist/update_resource_status/index.mjs"
     }
   },
   "files": [
