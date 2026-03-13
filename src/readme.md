@@ -8,11 +8,22 @@ Install:
 npm install @nexwage/ai-tool zod
 ```
 
-Import:
+Import dari root package:
 
 ```ts
 import { buildGetResourceTool, createGetResourceHandler } from '@nexwage/ai-tool';
 ```
+
+Import yang direkomendasikan untuk bundle lebih kecil:
+
+```ts
+import { buildGetResourceTool, createGetResourceHandler } from '@nexwage/ai-tool/get_resource';
+```
+
+Catatan:
+- Gunakan subpath import jika hanya butuh satu tool/module.
+- Root import `@nexwage/ai-tool` tetap didukung, tetapi bisa membuat bundler menarik lebih banyak code.
+- Subpath yang tersedia: `get_resource`, `list_resource`, `create_resource`, `update_resource`, `delete_resource`, `search_resources`, `count_resources`, `track_resource`, `update_resource_status`.
 
 Tujuan folder ini:
 - `builder.ts`: membangun JSON tool definition (untuk dikirim ke LLM).
