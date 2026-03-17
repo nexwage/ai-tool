@@ -1,11 +1,11 @@
-# AI Packages: Builders and Handlers
+# AI Packages: Builders, Parsers, Handlers, and Remote Host Contract
 
 Package npm: `@nexwage/ai-tool`
 
 Install:
 
 ```bash
-npm install @nexwage/ai-tool zod
+npm install @nexwage/ai-tool
 ```
 
 Import dari root package:
@@ -23,26 +23,28 @@ import { buildGetResourceTool, createGetResourceHandler } from '@nexwage/ai-tool
 Catatan:
 - Gunakan subpath import jika hanya butuh satu tool/module.
 - Root import `@nexwage/ai-tool` tetap didukung, tetapi bisa membuat bundler menarik lebih banyak code.
-- Subpath yang tersedia: `get_resource`, `list_resource`, `create_resource`, `update_resource`, `delete_resource`, `search_resources`, `count_resources`, `track_resource`, `update_resource_status`.
+- Subpath yang tersedia: `get_resource`, `list_resource`, `create_resource`, `update_resource`, `delete_resource`, `search_resources`, `count_resources`, `track_resource`, `update_resource_status`, `remote_host`.
 
-Tujuan folder ini:
+Tujuan package ini:
 - `builder.ts`: membangun JSON tool definition (untuk dikirim ke LLM).
 - `parser.ts`: parse + validasi argumen dari function call LLM.
 - `handler.ts`: wrapper eksekusi nyata (DB/API/host lain) via `executor`.
+- `remote_host`: kontrak envelope untuk `POST /tools/execute` agar integrator remote host dapat parse payload tanpa menulis schema manual.
 
 ## 1) Cara isi builder (contoh real)
 
 ### get_resource
+
 ```ts
-import { buildGetResourceTool } from '@/ai/packages/get_resource';
+import { buildGetResourceTool } from '@nexwage/ai-tool/get_resource';
 
 const tool = buildGetResourceTool({
   description: 'Get one active product/service by id, code, or exact name.',
   parameters: {
     type: 'object',
     properties: {
-      resource: { type: 'string', description: 'Table/resource name. Example: products' },
-      value: { type: 'string', description: 'Unique selector value (id/code/name)' },
+      resource: { type: 'string', description: 'Resource name. Example: products' },
+      value: { type: 'string', description: 'Selector value (id/code/name)' },
       issuer: { type: 'string', description: 'Caller identity for audit logs' },
     },
     required: ['resource', 'value'],
@@ -51,8 +53,9 @@ const tool = buildGetResourceTool({
 ```
 
 ### list_resource
+
 ```ts
-import { buildListResourceTool } from '@/ai/packages/list_resource';
+import { buildListResourceTool } from '@nexwage/ai-tool/list_resource';
 
 const tool = buildListResourceTool({
   description: 'List resources with optional filter expression and paging.',
@@ -74,8 +77,9 @@ const tool = buildListResourceTool({
 ```
 
 ### create_resource
+
 ```ts
-import { buildCreateResourceTool } from '@/ai/packages/create_resource';
+import { buildCreateResourceTool } from '@nexwage/ai-tool/create_resource';
 
 const tool = buildCreateResourceTool({
   description: 'Create one record in requested resource.',
@@ -95,66 +99,20 @@ const tool = buildCreateResourceTool({
 });
 ```
 
-### update_resource
-```ts
-import { buildUpdateResourceTool } from '@/ai/packages/update_resource';
-
-const tool = buildUpdateResourceTool({
-  description: 'Update one record by selector value.',
-});
-```
-
-### delete_resource
-```ts
-import { buildDeleteResourceTool } from '@/ai/packages/delete_resource';
-
-const tool = buildDeleteResourceTool({
-  description: 'Delete one record by selector value.',
-});
-```
-
-### search_resources
-```ts
-import { buildSearchResourcesTool } from '@/ai/packages/search_resources';
-
-const tool = buildSearchResourcesTool({
-  description: 'Search resources using text query + optional filter expression.',
-});
-```
-
-### count_resources
-```ts
-import { buildCountResourcesTool } from '@/ai/packages/count_resources';
-
-const tool = buildCountResourcesTool({
-  description: 'Count records with optional filter expression.',
-});
-```
-
-### track_resource
-```ts
-import { buildTrackResourceTool } from '@/ai/packages/track_resource';
-
-const tool = buildTrackResourceTool({
-  description: 'Track one resource lifecycle by selector value.',
-});
-```
-
-### update_resource_status
-```ts
-import { buildUpdateResourceStatusTool } from '@/ai/packages/update_resource_status';
-
-const tool = buildUpdateResourceStatusTool({
-  description: 'Update status field for one resource record.',
-});
-```
+Tool lain sama pola-nya:
+- `buildUpdateResourceTool` dari `@nexwage/ai-tool/update_resource`
+- `buildDeleteResourceTool` dari `@nexwage/ai-tool/delete_resource`
+- `buildSearchResourcesTool` dari `@nexwage/ai-tool/search_resources`
+- `buildCountResourcesTool` dari `@nexwage/ai-tool/count_resources`
+- `buildTrackResourceTool` dari `@nexwage/ai-tool/track_resource`
+- `buildUpdateResourceStatusTool` dari `@nexwage/ai-tool/update_resource_status`
 
 ## 2) Cara pakai handler (contoh real)
 
 Contoh `get_resource` dengan executor nyata (DB/API).
 
 ```ts
-import { createGetResourceHandler } from '@/ai/packages/get_resource';
+import { createGetResourceHandler } from '@nexwage/ai-tool/get_resource';
 
 const handler = createGetResourceHandler(async (args) => {
   // Contoh nyata: ganti ke repository/API call
@@ -181,13 +139,87 @@ Pattern handler lain sama:
 - panggil executor (sumber data real)
 - kembalikan `{ ok, message, data }`
 
-## 3) Catatan LLM-friendly
+## 3) Remote Tool Host Contract (POST /tools/execute)
+
+Jika kamu membuat server remote tool host (misalnya dengan Express), envelope request/response sebaiknya mengikuti kontrak yang konsisten.
+
+Package ini menyediakan kontrak envelope di module `remote_host`:
+
+```ts
+import {
+  parseRemoteToolRequest,
+  mapToolHandlerResultToRemoteToolResponse,
+  REMOTE_TOOL_VERSION,
+} from '@nexwage/ai-tool/remote_host';
+```
+
+Contoh dispatcher sederhana:
+
+```ts
+import express from 'express';
+import { createGetResourceHandler } from '@nexwage/ai-tool/get_resource';
+import {
+  parseRemoteToolRequest,
+  mapToolHandlerResultToRemoteToolResponse,
+  REMOTE_TOOL_VERSION,
+} from '@nexwage/ai-tool/remote_host';
+
+const app = express();
+app.use(express.json());
+
+const getResource = createGetResourceHandler(async (args) => {
+  return { id: 'p1', code: String(args.value), name: 'Example' };
+});
+
+app.post('/tools/execute', async (req, res) => {
+  let input;
+  try {
+    input = parseRemoteToolRequest(req.body);
+  } catch {
+    return res.status(422).json({
+      ok: false,
+      message: 'Invalid remote tool request payload.',
+      error: { code: 'invalid_request', retriable: false },
+    });
+  }
+
+  if (input.version !== REMOTE_TOOL_VERSION.V1) {
+    return res.status(422).json({
+      ok: false,
+      message: 'Unsupported contract version.',
+      error: { code: 'unsupported_contract_version', retriable: false },
+    });
+  }
+
+  if (input.toolName === 'get_resource') {
+    const result = await getResource(input.args);
+    return res.status(200).json(
+      mapToolHandlerResultToRemoteToolResponse(result, {
+        errorCode: 'resource_not_found',
+        retriable: false,
+      }),
+    );
+  }
+
+  return res.status(422).json({
+    ok: false,
+    message: `Unsupported tool: ${input.toolName}`,
+    error: { code: 'unsupported_tool', retriable: false },
+  });
+});
+```
+
+Catatan:
+- `parseRemoteToolRequest(...)` hanya memvalidasi envelope `{ version, requestId, toolName, scope, args }`.
+- Validasi isi `args` dilakukan oleh masing-masing `createXHandler(...)`.
+
+## 4) Catatan LLM-friendly
 
 - Hindari nested object pada argumen tool, kecuali `payload` di `create_resource`/`update_resource`.
 - Untuk filter kompleks, kirim sebagai string expression di field `filters`.
 - Selalu isi `description` tool spesifik domain tenant agar routing LLM lebih akurat.
 
-## 4) Tips saat data kosong (agar AI klarifikasi)
+## 5) Tips saat data kosong (agar AI klarifikasi)
 
 Jika data tidak ditemukan/kosong, kembalikan response handler dengan deskripsi yang memberi konteks tabel/data agar AI bisa bertanya klarifikasi yang tepat ke user.
 

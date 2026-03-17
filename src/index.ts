@@ -7,4 +7,5 @@ export * from './search_resources';
 export * from './count_resources';
 export * from './track_resource';
 export * from './update_resource_status';
+export * from './remote_host';
 export * from './handler.types';

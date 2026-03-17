@@ -85,6 +85,12 @@
       "import": "./dist/update_resource_status/index.mjs",
       "require": "./dist/update_resource_status/index.js",
       "default": "./dist/update_resource_status/index.mjs"
+    },
+    "./remote_host": {
+      "types": "./dist/remote_host/index.d.ts",
+      "import": "./dist/remote_host/index.mjs",
+      "require": "./dist/remote_host/index.js",
+      "default": "./dist/remote_host/index.mjs"
     }
   },
   "files": [

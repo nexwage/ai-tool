@@ -21,6 +21,7 @@ const entryPoints = {
   "track_resource/index": resolve(rootDir, "src", "track_resource", "index.ts"),
   "update_resource/index": resolve(rootDir, "src", "update_resource", "index.ts"),
   "update_resource_status/index": resolve(rootDir, "src", "update_resource_status", "index.ts"),
+  "remote_host/index": resolve(rootDir, "src", "remote_host", "index.ts"),
 };
 
 const action = process.argv[2] ?? "build";

@@ -10,6 +10,7 @@ import * as searchResources from "../src/search_resources";
 import * as trackResource from "../src/track_resource";
 import * as updateResource from "../src/update_resource";
 import * as updateResourceStatus from "../src/update_resource_status";
+import * as remoteHost from "../src/remote_host";
 
 type ToolModule = {
   toolName: string;
@@ -514,4 +515,138 @@ describe.each(modules)("$toolName", (tool) => {
       });
     });
   }
+});
+
+describe('remote_host', () => {
+  it('accepts only known tool names', () => {
+    expect(remoteHost.isRemoteToolName('get_resource')).toBe(true);
+    expect(remoteHost.isRemoteToolName('unknown_tool')).toBe(false);
+  });
+
+  it('parses remote tool request envelope', () => {
+    const request = remoteHost.parseRemoteToolRequest({
+      version: remoteHost.REMOTE_TOOL_CONTRACT_VERSION,
+      requestId: 'req_1',
+      toolName: 'get_resource',
+      scope: { userId: 'u_1', deviceId: 'd_1' },
+      args: { resource: 'products', value: 'PRD-001' },
+    });
+
+    expect(request).toEqual({
+      version: remoteHost.REMOTE_TOOL_CONTRACT_VERSION,
+      requestId: 'req_1',
+      toolName: 'get_resource',
+      scope: { userId: 'u_1', deviceId: 'd_1' },
+      args: { resource: 'products', value: 'PRD-001' },
+    });
+  });
+
+  it('rejects request with unsupported version', () => {
+    const parsed = remoteHost.safeParseRemoteToolRequest({
+      version: '2099-01-01',
+      requestId: 'req_1',
+      toolName: 'get_resource',
+      scope: { userId: 'u_1' },
+      args: {},
+    });
+
+    expect(parsed.success).toBe(false);
+  });
+
+  it('builds a remote tool request payload', () => {
+    const request = remoteHost.buildRemoteToolRequest({
+      requestId: 'req_2',
+      toolName: 'list_resource',
+      scope: { userId: 'u_2' },
+      args: { resource: 'products' },
+    });
+
+    expect(request.version).toBe(remoteHost.REMOTE_TOOL_CONTRACT_VERSION);
+    expect(request.requestId).toBe('req_2');
+    expect(request.toolName).toBe('list_resource');
+    expect(request.scope).toEqual({ userId: 'u_2' });
+    expect(request.args).toEqual({ resource: 'products' });
+  });
+
+  it('maps tool handler result into remote response', () => {
+    const success = remoteHost.mapToolHandlerResultToRemoteToolResponse({
+      ok: true,
+      message: 'ok',
+      data: { id: 'x' },
+    });
+
+    expect(remoteHost.RemoteToolResponseSchema.safeParse(success).success).toBe(true);
+    expect(success).toEqual({ ok: true, message: 'ok', data: { id: 'x' } });
+
+    const failure = remoteHost.mapToolHandlerResultToRemoteToolResponse(
+      {
+        ok: false,
+        message: 'not found',
+        data: null,
+      },
+      { errorCode: 'resource_not_found', retriable: false },
+    );
+
+    expect(remoteHost.RemoteToolResponseSchema.safeParse(failure).success).toBe(true);
+    expect(failure).toEqual({
+      ok: false,
+      message: 'not found',
+      error: { code: 'resource_not_found', retriable: false },
+    });
+  });
+
+  it('re-exports remote host module from root index', () => {
+    expect((rootModule as any).REMOTE_TOOL_CONTRACT_VERSION).toBe(
+      remoteHost.REMOTE_TOOL_CONTRACT_VERSION,
+    );
+    expect(typeof (rootModule as any).parseRemoteToolRequest).toBe('function');
+  });
+});
+
+describe('remote_host defaults', () => {
+  it('safeParse succeeds for valid request', () => {
+    const parsed = remoteHost.safeParseRemoteToolRequest({
+      version: remoteHost.REMOTE_TOOL_CONTRACT_VERSION,
+      requestId: 'req_ok',
+      toolName: 'count_resources',
+      scope: { userId: 'u_ok' },
+      args: { resource: 'products' },
+    });
+
+    expect(parsed.success).toBe(true);
+  });
+
+  it('defaults args to {} when omitted', () => {
+    const request = remoteHost.buildRemoteToolRequest({
+      requestId: 'req_3',
+      toolName: 'track_resource',
+      scope: { userId: 'u_3' },
+    });
+
+    expect(request.args).toEqual({});
+  });
+
+  it('defaults success data to {} when null', () => {
+    const response = remoteHost.mapToolHandlerResultToRemoteToolResponse({
+      ok: true,
+      message: 'ok',
+      data: null as any,
+    });
+
+    expect(response).toEqual({ ok: true, message: 'ok', data: {} });
+  });
+
+  it('defaults failure code and retriable when options are omitted', () => {
+    const response = remoteHost.mapToolHandlerResultToRemoteToolResponse({
+      ok: false,
+      message: 'failed',
+      data: null as any,
+    });
+
+    expect(response).toEqual({
+      ok: false,
+      message: 'failed',
+      error: { code: 'tool_business_error', retriable: false },
+    });
+  });
 });
