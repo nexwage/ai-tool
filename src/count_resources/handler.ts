@@ -1,4 +1,6 @@
 import type { ToolHandlerResult } from "../handler.types";
+import { mapToolHandlerResultToRemoteToolResponse } from "../remote_host";
+import type { RemoteToolResponse } from "../remote_host";
 import { parseCountResourcesToolArgs } from "./parser";
 import type { CountResourcesToolArgs } from "./types";
 
@@ -19,5 +21,19 @@ export const createCountResourcesHandler = (
       message: "Count calculated.",
       data: { total },
     };
+  };
+};
+
+export const createCountResourcesRemoteHandler = (
+  executor: CountResourcesExecutor,
+  options?: {
+    errorCode?: string;
+    retriable?: boolean;
+  },
+) => {
+  const handler = createCountResourcesHandler(executor);
+  return async (input: unknown): Promise<RemoteToolResponse> => {
+    const result = await handler(input);
+    return mapToolHandlerResultToRemoteToolResponse(result, options);
   };
 };

@@ -64,7 +64,7 @@ export const RemoteToolErrorSchema = z.object({
 export const RemoteToolSuccessResponseSchema = z.object({
   ok: z.literal(true),
   message: z.string().min(1),
-  data: z.record(z.string(), z.unknown()).default({}),
+  data: z.unknown().default({}),
 });
 
 export const RemoteToolFailureResponseSchema = z.object({

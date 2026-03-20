@@ -20,6 +20,7 @@ type ToolModule = {
   parser: any;
   safeParser: any;
   handlerFactory: any;
+  remoteHandlerFactory: any;
   toolConstant: {
     name: string;
     description: string;
@@ -58,6 +59,7 @@ const modules: ToolModule[] = [
     parser: countResources.parseCountResourcesToolArgs,
     safeParser: countResources.safeParseCountResourcesToolArgs,
     handlerFactory: countResources.createCountResourcesHandler,
+    remoteHandlerFactory: countResources.createCountResourcesRemoteHandler,
     toolConstant: countResources.COUNT_RESOURCES_TOOL,
     argsSchema: countResources.CountResourcesToolArgsSchema,
     definitionParametersSchema: countResources.CountResourcesToolDefinitionParametersSchema,
@@ -86,6 +88,7 @@ const modules: ToolModule[] = [
     parser: createResource.parseCreateResourceToolArgs,
     safeParser: createResource.safeParseCreateResourceToolArgs,
     handlerFactory: createResource.createCreateResourceHandler,
+    remoteHandlerFactory: createResource.createCreateResourceRemoteHandler,
     toolConstant: createResource.CREATE_RESOURCE_TOOL,
     argsSchema: createResource.CreateResourceToolArgsSchema,
     definitionParametersSchema: createResource.CreateResourceToolDefinitionParametersSchema,
@@ -118,6 +121,7 @@ const modules: ToolModule[] = [
     parser: deleteResource.parseDeleteResourceToolArgs,
     safeParser: deleteResource.safeParseDeleteResourceToolArgs,
     handlerFactory: deleteResource.createDeleteResourceHandler,
+    remoteHandlerFactory: deleteResource.createDeleteResourceRemoteHandler,
     toolConstant: deleteResource.DELETE_RESOURCE_TOOL,
     argsSchema: deleteResource.DeleteResourceToolArgsSchema,
     definitionParametersSchema: deleteResource.DeleteResourceToolDefinitionParametersSchema,
@@ -155,6 +159,7 @@ const modules: ToolModule[] = [
     parser: getResource.parseGetResourceToolArgs,
     safeParser: getResource.safeParseGetResourceToolArgs,
     handlerFactory: getResource.createGetResourceHandler,
+    remoteHandlerFactory: getResource.createGetResourceRemoteHandler,
     toolConstant: getResource.GET_RESOURCE_TOOL,
     argsSchema: getResource.GetResourceToolArgsSchema,
     definitionParametersSchema: getResource.GetResourceToolDefinitionParametersSchema,
@@ -185,6 +190,7 @@ const modules: ToolModule[] = [
     parser: listResource.parseListResourceToolArgs,
     safeParser: listResource.safeParseListResourceToolArgs,
     handlerFactory: listResource.createListResourceHandler,
+    remoteHandlerFactory: listResource.createListResourceRemoteHandler,
     toolConstant: listResource.LIST_RESOURCE_TOOL,
     argsSchema: listResource.ListResourceToolArgsSchema,
     definitionParametersSchema: listResource.ListResourceToolDefinitionParametersSchema,
@@ -227,6 +233,7 @@ const modules: ToolModule[] = [
     parser: searchResources.parseSearchResourcesToolArgs,
     safeParser: searchResources.safeParseSearchResourcesToolArgs,
     handlerFactory: searchResources.createSearchResourcesHandler,
+    remoteHandlerFactory: searchResources.createSearchResourcesRemoteHandler,
     toolConstant: searchResources.SEARCH_RESOURCES_TOOL,
     argsSchema: searchResources.SearchResourcesToolArgsSchema,
     definitionParametersSchema: searchResources.SearchResourcesToolDefinitionParametersSchema,
@@ -271,6 +278,7 @@ const modules: ToolModule[] = [
     parser: trackResource.parseTrackResourceToolArgs,
     safeParser: trackResource.safeParseTrackResourceToolArgs,
     handlerFactory: trackResource.createTrackResourceHandler,
+    remoteHandlerFactory: trackResource.createTrackResourceRemoteHandler,
     toolConstant: trackResource.TRACK_RESOURCE_TOOL,
     argsSchema: trackResource.TrackResourceToolArgsSchema,
     definitionParametersSchema: trackResource.TrackResourceToolDefinitionParametersSchema,
@@ -307,6 +315,7 @@ const modules: ToolModule[] = [
     parser: updateResource.parseUpdateResourceToolArgs,
     safeParser: updateResource.safeParseUpdateResourceToolArgs,
     handlerFactory: updateResource.createUpdateResourceHandler,
+    remoteHandlerFactory: updateResource.createUpdateResourceRemoteHandler,
     toolConstant: updateResource.UPDATE_RESOURCE_TOOL,
     argsSchema: updateResource.UpdateResourceToolArgsSchema,
     definitionParametersSchema: updateResource.UpdateResourceToolDefinitionParametersSchema,
@@ -348,6 +357,7 @@ const modules: ToolModule[] = [
     parser: updateResourceStatus.parseUpdateResourceStatusToolArgs,
     safeParser: updateResourceStatus.safeParseUpdateResourceStatusToolArgs,
     handlerFactory: updateResourceStatus.createUpdateResourceStatusHandler,
+    remoteHandlerFactory: updateResourceStatus.createUpdateResourceStatusRemoteHandler,
     toolConstant: updateResourceStatus.UPDATE_RESOURCE_STATUS_TOOL,
     argsSchema: updateResourceStatus.UpdateResourceStatusToolArgsSchema,
     definitionParametersSchema:
@@ -501,6 +511,27 @@ describe.each(modules)("$toolName", (tool) => {
     });
   });
 
+  it("creates a successful remote handler response", async () => {
+    const executor = jest.fn(async () => tool.foundResult);
+    const remoteHandler = tool.remoteHandlerFactory(executor, {
+      errorCode: "tool_business_error",
+      retriable: false,
+    });
+
+    const response = await remoteHandler(tool.jsonInput);
+
+    expect(response).toEqual(
+      remoteHost.mapToolHandlerResultToRemoteToolResponse(
+        {
+          ok: tool.successOk ?? true,
+          message: tool.successMessage,
+          data: tool.expectedSuccessData ?? tool.foundResult,
+        },
+        { errorCode: "tool_business_error", retriable: false },
+      ),
+    );
+  });
+
   if (tool.notFoundMessage) {
     it("creates a not-found handler response when executor returns null", async () => {
       const executor = jest.fn(async () => tool.notFoundResult ?? null);
@@ -512,6 +543,22 @@ describe.each(modules)("$toolName", (tool) => {
         ok: tool.notFoundOk ?? false,
         message: tool.notFoundMessage,
         data: tool.notFoundResult ?? null,
+      });
+    });
+
+    it("creates a not-found remote handler response", async () => {
+      const executor = jest.fn(async () => tool.notFoundResult ?? null);
+      const remoteHandler = tool.remoteHandlerFactory(executor, {
+        errorCode: "resource_not_found",
+        retriable: false,
+      });
+
+      const response = await remoteHandler(tool.argsObject);
+
+      expect(response).toEqual({
+        ok: false,
+        message: tool.notFoundMessage,
+        error: { code: "resource_not_found", retriable: false },
       });
     });
   }

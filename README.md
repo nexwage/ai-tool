@@ -11,13 +11,13 @@ npm install @nexwage/ai-tool
 Import dari root package:
 
 ```ts
-import { buildGetResourceTool, createGetResourceHandler } from '@nexwage/ai-tool';
+import { buildGetResourceTool, createGetResourceHandler, createGetResourceRemoteHandler } from '@nexwage/ai-tool';
 ```
 
 Import yang direkomendasikan untuk bundle lebih kecil:
 
 ```ts
-import { buildGetResourceTool, createGetResourceHandler } from '@nexwage/ai-tool/get_resource';
+import { buildGetResourceTool, createGetResourceHandler, createGetResourceRemoteHandler } from '@nexwage/ai-tool/get_resource';
 ```
 
 Catatan:
@@ -139,6 +139,17 @@ Pattern handler lain sama:
 - panggil executor (sumber data real)
 - kembalikan `{ ok, message, data }`
 
+Semua module juga menyediakan remote-ready wrapper:
+- `createGetResourceRemoteHandler`
+- `createListResourceRemoteHandler`
+- `createCreateResourceRemoteHandler`
+- `createUpdateResourceRemoteHandler`
+- `createDeleteResourceRemoteHandler`
+- `createSearchResourcesRemoteHandler`
+- `createCountResourcesRemoteHandler`
+- `createTrackResourceRemoteHandler`
+- `createUpdateResourceStatusRemoteHandler`
+
 ## 3) Remote Tool Host Contract (POST /tools/execute)
 
 Jika kamu membuat server remote tool host (misalnya dengan Express), envelope request/response sebaiknya mengikuti kontrak yang konsisten.
@@ -148,28 +159,29 @@ Package ini menyediakan kontrak envelope di module `remote_host`:
 ```ts
 import {
   parseRemoteToolRequest,
-  mapToolHandlerResultToRemoteToolResponse,
   REMOTE_TOOL_VERSION,
 } from '@nexwage/ai-tool/remote_host';
 ```
 
-Contoh dispatcher sederhana:
+Contoh dispatcher sederhana (pakai remote handler):
 
 ```ts
 import express from 'express';
-import { createGetResourceHandler } from '@nexwage/ai-tool/get_resource';
+import { createGetResourceRemoteHandler } from '@nexwage/ai-tool/get_resource';
 import {
   parseRemoteToolRequest,
-  mapToolHandlerResultToRemoteToolResponse,
   REMOTE_TOOL_VERSION,
 } from '@nexwage/ai-tool/remote_host';
 
 const app = express();
 app.use(express.json());
 
-const getResource = createGetResourceHandler(async (args) => {
+const getResource = createGetResourceRemoteHandler(
+  async (args) => {
   return { id: 'p1', code: String(args.value), name: 'Example' };
-});
+  },
+  { errorCode: 'resource_not_found', retriable: false },
+);
 
 app.post('/tools/execute', async (req, res) => {
   let input;
@@ -192,13 +204,7 @@ app.post('/tools/execute', async (req, res) => {
   }
 
   if (input.toolName === 'get_resource') {
-    const result = await getResource(input.args);
-    return res.status(200).json(
-      mapToolHandlerResultToRemoteToolResponse(result, {
-        errorCode: 'resource_not_found',
-        retriable: false,
-      }),
-    );
+    return res.status(200).json(await getResource(input.args));
   }
 
   return res.status(422).json({
@@ -212,6 +218,8 @@ app.post('/tools/execute', async (req, res) => {
 Catatan:
 - `parseRemoteToolRequest(...)` hanya memvalidasi envelope `{ version, requestId, toolName, scope, args }`.
 - Validasi isi `args` dilakukan oleh masing-masing `createXHandler(...)`.
+- `createXRemoteHandler(...)` mengembalikan response yang sudah di-map ke `RemoteToolResponse`.
+- `data` di response sukses dapat berupa object atau array, sesuai output handler.
 
 ## 4) Catatan LLM-friendly
 

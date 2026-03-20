@@ -1,6 +1,6 @@
 {
   "name": "@nexwage/ai-tool",
-  "version": "0.2.1",
+  "version": "0.2.3",
   "description": "Nexwage AI tool package with TypeScript builders, parsers, validators, and handlers for LLM resource tools.",
   "license": "ISC",
   "author": "",

@@ -44,7 +44,7 @@ export const mapToolHandlerResultToRemoteToolResponse = <T>(
     return RemoteToolResponseSchema.parse({
       ok: true,
       message: result.message,
-      data: (result.data ?? {}) as Record<string, unknown>,
+      data: result.data ?? {},
     });
   }
 

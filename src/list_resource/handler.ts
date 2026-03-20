@@ -1,6 +1,8 @@
 import { parseListResourceToolArgs } from './parser';
 import type { ListResourceToolArgs } from './types';
 import type { ToolHandlerResult } from '../handler.types';
+import { mapToolHandlerResultToRemoteToolResponse } from '../remote_host';
+import type { RemoteToolResponse } from '../remote_host';
 
 export type ListResourceExecutor<T = Record<string, unknown>> = (
   args: ListResourceToolArgs,
@@ -17,5 +19,19 @@ export const createListResourceHandler = <T = Record<string, unknown>>(
       message: 'Resource list fetched.',
       data,
     };
+  };
+};
+
+export const createListResourceRemoteHandler = <T = Record<string, unknown>>(
+  executor: ListResourceExecutor<T>,
+  options?: {
+    errorCode?: string;
+    retriable?: boolean;
+  },
+) => {
+  const handler = createListResourceHandler(executor);
+  return async (input: unknown): Promise<RemoteToolResponse> => {
+    const result = await handler(input);
+    return mapToolHandlerResultToRemoteToolResponse(result, options);
   };
 };
