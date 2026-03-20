@@ -107,6 +107,20 @@ Tool lain sama pola-nya:
 - `buildTrackResourceTool` dari `@nexwage/ai-tool/track_resource`
 - `buildUpdateResourceStatusTool` dari `@nexwage/ai-tool/update_resource_status`
 
+## Ringkasan tujuan setiap tool
+
+| Tool | Tujuan/Fungsi |
+| --- | --- |
+| `get_resource` | Ambil satu record berdasarkan selector unik seperti `id`, `code`, atau `name`. |
+| `list_resource` | Ambil daftar record dengan opsi filter, pagination, dan sorting. |
+| `create_resource` | Buat satu record baru berdasarkan `payload`. |
+| `update_resource` | Update satu record berdasarkan selector unik dan `payload` perubahan. |
+| `delete_resource` | Hapus satu record berdasarkan selector unik (soft/hard delete sesuai implementasi executor). |
+| `search_resources` | Cari record berdasarkan kata kunci (`query`) dengan filter opsional. |
+| `count_resources` | Hitung jumlah record sesuai filter opsional. |
+| `track_resource` | Lacak status/tahap lifecycle suatu record berdasarkan selector unik. |
+| `update_resource_status` | Ubah nilai status dari satu record target secara spesifik. |
+
 ## 2) Cara pakai handler (contoh real)
 
 Contoh `get_resource` dengan executor nyata (DB/API).
